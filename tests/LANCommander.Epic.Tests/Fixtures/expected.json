@@ -1,0 +1,388 @@
+{
+ "077d2507a5fe4073bf0dd69485f425f5.manifest": {
+  "json": true,
+  "version": 13,
+  "feature_level": 13,
+  "app_name": "077d2507a5fe4073bf0dd69485f425f5",
+  "build": "2.0.1",
+  "launch_exe": "Cursed to Golf.exe",
+  "launch_command": "",
+  "prereq_ids": [],
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 48,
+  "size": 1279870926,
+  "chunks": 1064,
+  "custom_fields": {},
+  "sample_file": {
+   "path": "Cursed to Golf_Data/StreamingAssets/aa/StandaloneWindows/243743899f66a97707f7ffc85dd4e5e7.bundle",
+   "sha1": "e7af1e06d3401216e8b439f316610453622377e9",
+   "size": 650299088,
+   "flags": 0,
+   "parts": [
+    [
+     "2a078f0e-4fd53e06-7ef0b195-b43ac2ff",
+     925106,
+     123470
+    ],
+    [
+     "048c49c0-41c8dd87-9b0938b8-a6728476",
+     0,
+     1048576
+    ],
+    [
+     "5987cd46-46cb8845-eee076ba-15e73979",
+     0,
+     1048576
+    ]
+   ],
+   "part_count": 648
+  },
+  "sample_chunk": {
+   "guid": "d2d75c8b-434fba40-c86ba8ac-41f68683",
+   "hash": 10764277193598330182,
+   "sha1": "378b87ea43384be4f2b5405a78549d379fd90fa1",
+   "group": 75,
+   "window": 1048576,
+   "file_size": 375829,
+   "path": "ChunksV3/75/9562651374446546_D2D75C8B434FBA40C86BA8AC41F68683.chunk"
+  },
+  "first_paths": [
+   "baselib.dll",
+   "Cursed to Golf.exe",
+   "Cursed to Golf_Data/app.info",
+   "Cursed to Golf_Data/boot.config",
+   "Cursed to Golf_Data/globalgamemanagers"
+  ]
+ },
+ "3223ccf6ac9b4189bd4e144c047d33fb.manifest": {
+  "json": false,
+  "version": 17,
+  "feature_level": 17,
+  "app_name": "1c720e8baf384afcbb7947086cdf197d",
+  "build": "NOVERSION-2022_10_20_16h30m51s",
+  "launch_exe": "KF2_EGS_NoBeta.bat",
+  "launch_command": "''",
+  "prereq_ids": [],
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 2,
+  "size": 645674,
+  "chunks": 1,
+  "custom_fields": {},
+  "sample_file": {
+   "path": "KF2_EGS_2560x1440_NoBetas.jpg",
+   "sha1": "74f599595c1c56d3c0a57c0d3e32124da982f0bb",
+   "size": 645645,
+   "flags": 0,
+   "parts": [
+    [
+     "76ce80c4-43b1189e-97c84f89-ea5a87ab",
+     0,
+     645645
+    ]
+   ],
+   "part_count": 1
+  },
+  "sample_chunk": {
+   "guid": "76ce80c4-43b1189e-97c84f89-ea5a87ab",
+   "hash": 5752542573974313570,
+   "sha1": "3643f73fb8a2991ab919bec5d58e4612c491c0fc",
+   "group": 69,
+   "window": 1048576,
+   "file_size": 644727,
+   "path": "ChunksV4/69/4FD522FE250CDA62_76CE80C443B1189E97C84F89EA5A87AB.chunk"
+  },
+  "first_paths": [
+   "KF2_EGS_2560x1440_NoBetas.jpg",
+   "KF2_EGS_NoBeta.bat"
+  ]
+ },
+ "8727e9d0693542bda60769dc2ce33c20.manifest": {
+  "json": true,
+  "version": 13,
+  "feature_level": 13,
+  "app_name": "8727e9d0693542bda60769dc2ce33c20",
+  "build": "4",
+  "launch_exe": "Centipede Recharged.exe",
+  "launch_command": "",
+  "prereq_ids": [],
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 33,
+  "size": 309750422,
+  "chunks": 296,
+  "custom_fields": {},
+  "sample_file": {
+   "path": "Centipede Recharged_Data/sharedassets1.resource",
+   "sha1": "089a2c39164f1878cfc9707ce3453b2831df9b6d",
+   "size": 97954978,
+   "flags": 0,
+   "parts": [
+    [
+     "db902f9a-4af24bd4-99aadba7-f78e4cd0",
+     206334,
+     842242
+    ],
+    [
+     "6b4fb550-47cffb20-5de87b8a-7a451f8f",
+     0,
+     1048576
+    ],
+    [
+     "5f6a38e8-4577f46e-136cf68c-0e4ee0a0",
+     0,
+     1048576
+    ]
+   ],
+   "part_count": 94
+  },
+  "sample_chunk": {
+   "guid": "7629c1b8-41bb1a62-d4b2cf86-7456ce43",
+   "hash": 9552992044760343913,
+   "sha1": "4bf39f2a385a91f45d4ee949b8207b160e9e51a2",
+   "group": 22,
+   "window": 1048576,
+   "file_size": 455142,
+   "path": "ChunksV3/22/84930BA69A12A569_7629C1B841BB1A62D4B2CF867456CE43.chunk"
+  },
+  "first_paths": [
+   "baselib.dll",
+   "Centipede Recharged.exe",
+   "Centipede Recharged_Data/app.info",
+   "Centipede Recharged_Data/boot.config",
+   "Centipede Recharged_Data/globalgamemanagers"
+  ]
+ },
+ "Turaco.manifest": {
+  "json": false,
+  "version": 21,
+  "feature_level": 21,
+  "app_name": "Turaco",
+  "build": "101r3",
+  "launch_exe": "nuclearthrone.exe",
+  "launch_command": "",
+  "prereq_ids": [],
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 156,
+  "size": 235334452,
+  "chunks": 223,
+  "custom_fields": {},
+  "sample_file": {
+   "path": "data.win",
+   "sha1": "fe154fe339c8e7023f53f3612afc50e3276d0574",
+   "size": 107625650,
+   "flags": 0,
+   "parts": [
+    [
+     "3614b735-4b80528f-a7d3569a-442679ba",
+     354058,
+     694518
+    ],
+    [
+     "660cf364-42f5b7ef-6b1cccb4-98b99df3",
+     0,
+     1048576
+    ],
+    [
+     "dd1e744f-4b15b70a-98f269b8-6fc5a40a",
+     20560,
+     979537
+    ]
+   ],
+   "part_count": 123
+  },
+  "sample_chunk": {
+   "guid": "3614b735-4b80528f-a7d3569a-442679ba",
+   "hash": 7136574358325758943,
+   "sha1": "b136630763a8944a6ec1bf168c1d846b39e0e0dc",
+   "group": 9,
+   "window": 1048576,
+   "file_size": 486935,
+   "path": "ChunksV4/09/630A3491552B0BDF_3614B7354B80528FA7D3569A442679BA.chunk"
+  },
+  "first_paths": [
+   "ag_ambient.dat",
+   "ag_music.dat",
+   "amb/0",
+   "amb/0b",
+   "amb/0c"
+  ]
+ },
+ "Wombat.manifest": {
+  "json": false,
+  "version": 24,
+  "feature_level": 24,
+  "app_name": "WombatStaging",
+  "build": "2.56",
+  "launch_exe": "en_us/client/bin/pc/wwzRetailEgs.exe",
+  "launch_command": "",
+  "prereq_ids": [],
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 286,
+  "size": 84464252236,
+  "chunks": 68265,
+  "custom_fields": {},
+  "sample_file": {
+   "path": "en_us/client/preload/paks/shared_textures.pak",
+   "sha1": "ca568f9a7a7afb160f3c9ea83bbe57efb3ee3708",
+   "size": 31516930048,
+   "flags": 0,
+   "parts": [
+    [
+     "52b006a6-47b8693c-71fdd7ad-48b06436",
+     1041643,
+     6933
+    ],
+    [
+     "5454991e-461da946-7232cbb3-4da0f0f8",
+     618171,
+     430405
+    ],
+    [
+     "73edbc33-4f2ec333-d362b1b9-77943447",
+     1004695,
+     2797
+    ]
+   ],
+   "part_count": 35938
+  },
+  "sample_chunk": {
+   "guid": "e25c1e84-438fc519-c6148b9b-74df7dc2",
+   "hash": 15881735762339286490,
+   "sha1": "7b38ab540c136119dabdddfd6a2d716582508f4a",
+   "group": 49,
+   "window": 1048576,
+   "file_size": 463820,
+   "path": "ChunksV5/plain/49/2s3Z4odCZ9w_hB5c4hnFj0ObixTGwn3fdA.chunk"
+  },
+  "first_paths": [
+   "en_us/client/bin/pc/amd_ags_x64.dll",
+   "en_us/client/bin/pc/ATICompressDLL.dll",
+   "en_us/client/bin/pc/binkw64.dll",
+   "en_us/client/bin/pc/CChromaEditorLibrary64.dll",
+   "en_us/client/bin/pc/crash_reporter.exe"
+  ]
+ },
+ "afdf59e3dc8f40ec8fd887b5d3fcef23.manifest": {
+  "json": false,
+  "version": 21,
+  "feature_level": 21,
+  "app_name": "afdf59e3dc8f40ec8fd887b5d3fcef23",
+  "build": "1.5.139-rc.3-2024.11.0.227.3",
+  "launch_exe": "Crashlands.exe",
+  "launch_command": "",
+  "prereq_ids": [],
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 63,
+  "size": 136638816,
+  "chunks": 133,
+  "custom_fields": {},
+  "sample_file": {
+   "path": "data.win",
+   "sha1": "c784ffcc2e1ad5251c16144cee179f736e0e00df",
+   "size": 54795631,
+   "flags": 0,
+   "parts": [
+    [
+     "b2b3e0a7-18214bc4-9ceb39e7-9366d919",
+     648665,
+     399911
+    ],
+    [
+     "1f8063d6-b096496a-b1c390ae-40fa0f1f",
+     0,
+     1048576
+    ],
+    [
+     "5f056671-471e4615-818ed3af-27021a97",
+     0,
+     1048576
+    ]
+   ],
+   "part_count": 59
+  },
+  "sample_chunk": {
+   "guid": "eb700f04-41b54f63-bdf66d2a-4d5776fd",
+   "hash": 1936255358516842434,
+   "sha1": "25f118cac65ed83c969d41eaf5dc3897bd0b24cf",
+   "group": 32,
+   "window": 1048576,
+   "file_size": 387499,
+   "path": "ChunksV4/32/1ADEF5FD66D7CFC2_EB700F0441B54F63BDF66D2A4D5776FD.chunk"
+  },
+  "first_paths": [
+   "audiogroup1.dat",
+   "audiogroup10.dat",
+   "audiogroup11.dat",
+   "audiogroup12.dat",
+   "audiogroup13.dat"
+  ]
+ },
+ "fe6c485736bc4ed48c835290ce48099b.manifest": {
+  "json": false,
+  "version": 17,
+  "feature_level": 17,
+  "app_name": "639199c369a14614940cf6927a175311",
+  "build": "1.0.89185-win",
+  "launch_exe": "Delores.exe",
+  "launch_command": "",
+  "prereq_ids": [],
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 14,
+  "size": 55491334,
+  "chunks": 53,
+  "custom_fields": {},
+  "sample_file": {
+   "path": "Delores.ggpack1",
+   "sha1": "bc255d5a6eabad7e1c6d13607d80eb6becbd8e7b",
+   "size": 46476907,
+   "flags": 0,
+   "parts": [
+    [
+     "6c96dd00-49536c92-88c05c80-fe7030c3",
+     758040,
+     290536
+    ],
+    [
+     "f4c4e7e8-4785b76e-4bc7c0bc-7aae185e",
+     0,
+     1536
+    ],
+    [
+     "d3b46292-48c6f5fe-4b587a93-1b997f82",
+     0,
+     1048576
+    ]
+   ],
+   "part_count": 48
+  },
+  "sample_chunk": {
+   "guid": "f97b92ed-4039ef91-35ce37ab-21cb6781",
+   "hash": 5663518388129680310,
+   "sha1": "d773da248a675cb65f08a90cecf9cc3e5f3ffad9",
+   "group": 94,
+   "window": 1048576,
+   "file_size": 490832,
+   "path": "ChunksV4/94/4E98DBF7A75CCBB6_F97B92ED4039EF9135CE37AB21CB6781.chunk"
+  },
+  "first_paths": [
+   "concrt140.dll",
+   "Delores.exe",
+   "Delores.ggpack1",
+   "Delores.ico",
+   "Delores.rc"
+  ]
+ }
+}

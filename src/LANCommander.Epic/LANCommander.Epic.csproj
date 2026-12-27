@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Epic Games Store: sign-in, library, manifests and chunked downloads, with no dependency on
+    the server. Testable on its own; the plugin project builds on it.
+  -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LANCommander.Epic.Tests" />
+    <InternalsVisibleTo Include="LANCommander.Plugins.Epic" />
+  </ItemGroup>
+
+</Project>

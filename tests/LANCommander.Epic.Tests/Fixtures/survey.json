@@ -1,0 +1,384 @@
+[
+ {
+  "app_name": "077d2507a5fe4073bf0dd69485f425f5",
+  "title": "Cursed to Golf",
+  "json": true,
+  "version": 13,
+  "stored_as": 0,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "2.0.1",
+  "launch_exe": "Cursed to Golf.exe",
+  "launch_command": "",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 48,
+  "size": 1279870926,
+  "chunks": 1064,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [
+   "cursed to golf_data/plugins/x86/steam_api.dll"
+  ],
+  "top_dirs": [
+   "cursed to golf_data"
+  ]
+ },
+ {
+  "app_name": "36b0e40890f147fbb1e3965f87369156",
+  "title": "Tyranny - Gold Edition",
+  "json": false,
+  "version": 17,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.0.21",
+  "launch_exe": "Tyranny64.exe",
+  "launch_command": "",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 13636,
+  "size": 18614174154,
+  "chunks": 17752,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [
+   "data/managed/galaxycsharp.dll",
+   "data/plugins/galaxy64.dll",
+   "data/plugins/galaxycsharpglue.dll",
+   "data/plugins/steam_api.dll",
+   "data/plugins/steam_api64.dll",
+   "data/plugins/x86/galaxy.dll",
+   "data/plugins/x86/galaxycsharpglue.dll",
+   "data/plugins/x86/steam_api.dll",
+   "data/plugins/x86/steam_api64.dll"
+  ],
+  "top_dirs": [
+   ".egstore",
+   "art book",
+   "collectors guidebook",
+   "data",
+   "game map",
+   "official soundtrack deluxe edition",
+   "original soundtrack",
+   "portrait pack images",
+   "ringtones",
+   "short story collection",
+   "tyranny_data",
+   "wallpapers"
+  ]
+ },
+ {
+  "app_name": "9d2d0eb64d5c44529cece33fe2a46482",
+  "title": "Grand Theft Auto V",
+  "json": false,
+  "version": 21,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.0.3889.0_v1",
+  "launch_exe": "PlayGTAV.exe",
+  "launch_command": "",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 444,
+  "size": 129185525417,
+  "chunks": 121955,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [
+   "eossdk-win64-shipping-1.17.1.3.dll",
+   "eossdk-win64-shipping.dll"
+  ],
+  "top_dirs": [
+   "battleye",
+   "redistributables",
+   "update",
+   "x64"
+  ]
+ },
+ {
+  "app_name": "Bichir",
+  "title": "Towerfall Ascension",
+  "json": false,
+  "version": 17,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.3.3.1-installer",
+  "launch_exe": "TowerFallLauncher.exe",
+  "launch_command": "",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 1233,
+  "size": 360372039,
+  "chunks": 344,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [],
+  "top_dirs": [
+   "content",
+   "darkworldcontent",
+   "gamepad_config",
+   "workshop"
+  ]
+ },
+ {
+  "app_name": "Catnip",
+  "title": "Borderlands 3",
+  "json": false,
+  "version": 21,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.0.26_CL_3758051_Borderlands_3",
+  "launch_exe": "Borderlands3.exe",
+  "launch_command": "",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 767,
+  "size": 102663877896,
+  "chunks": 97859,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [],
+  "top_dirs": [
+   "engine",
+   "oakgame"
+  ]
+ },
+ {
+  "app_name": "Dill",
+  "title": "Transistor",
+  "json": false,
+  "version": 17,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.50627.2019-06-10-16:14:59-x64",
+  "launch_exe": "x64/Transistor.exe",
+  "launch_command": "/c=..",
+  "prereq_name": "MS.NET4.5",
+  "prereq_path": "Dependencies/DotNet45Install.cmd",
+  "prereq_args": "",
+  "files": 1292,
+  "size": 3338669995,
+  "chunks": 3185,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [],
+  "top_dirs": [
+   "content",
+   "dependencies",
+   "x64",
+   "x86"
+  ]
+ },
+ {
+  "app_name": "Jasper",
+  "title": "Watch Dogs",
+  "json": false,
+  "version": 17,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.0",
+  "launch_exe": "UplayLaunch.exe",
+  "launch_command": "-UplayId=274",
+  "prereq_name": "Uplay",
+  "prereq_path": "Uplay/UplayInstaller.exe",
+  "prereq_args": "/S",
+  "files": 185,
+  "size": 15104902036,
+  "chunks": 14406,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [
+   "bin/uplay_r1_loader64.dll",
+   "support/gamelauncher/uplayinstaller.exe",
+   "uplay/uplayinstaller.exe",
+   "uplay_install.manifest",
+   "uplay_install.state",
+   "uplaylaunch.exe"
+  ],
+  "top_dirs": [
+   "bin",
+   "data_win64",
+   "support",
+   "uplay"
+  ]
+ },
+ {
+  "app_name": "Wombat",
+  "title": "World War Z",
+  "json": false,
+  "version": 24,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "2.56",
+  "launch_exe": "en_us/client/bin/pc/wwzRetailEgs.exe",
+  "launch_command": "",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 286,
+  "size": 84464252236,
+  "chunks": 68265,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [
+   "en_us/client/bin/pc/eossdk-win64-shipping.dll"
+  ],
+  "top_dirs": [
+   "en_us"
+  ]
+ },
+ {
+  "app_name": "afdf59e3dc8f40ec8fd887b5d3fcef23",
+  "title": "Crashlands",
+  "json": false,
+  "version": 21,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.5.139-rc.3-2024.11.0.227.3",
+  "launch_exe": "Crashlands.exe",
+  "launch_command": "",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 63,
+  "size": 136638816,
+  "chunks": 133,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [
+   "eossdk-win64-shipping.dll",
+   "epiconlineservices_x64.dll"
+  ],
+  "top_dirs": [
+   "rumpus"
+  ]
+ },
+ {
+  "app_name": "bf6280c4650b492c8a601faa1d2b59bc",
+  "title": "High On Life",
+  "json": false,
+  "version": 17,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "136633",
+  "launch_exe": "Oregon.exe",
+  "launch_command": "-nosteam -OverridePlatformService=EOS",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 411,
+  "size": 62962884633,
+  "chunks": 59868,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [
+   "engine/binaries/thirdparty/steamworks/steamv151/win64/steam_api64.dll",
+   "oregon/binaries/win64/eossdk-win64-shipping.dll"
+  ],
+  "top_dirs": [
+   "engine",
+   "oregon"
+  ]
+ },
+ {
+  "app_name": "e1f0b4ad4b16426e991276aceb81bbe2",
+  "title": "Caravan SandWitch",
+  "json": false,
+  "version": 21,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.13.72.34",
+  "launch_exe": "CaravanSandWitch.exe",
+  "launch_command": "-PCStore=EGS",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 142,
+  "size": 3273571936,
+  "chunks": 3116,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [
+   "caravansandwitch/plugins/onlinesubsystemgog/source/thirdparty/galaxysdk/libraries/galaxy64.dll",
+   "engine/binaries/thirdparty/steamworks/steamv157/win64/steam_api64.dll",
+   "engine/binaries/win64/eossdk-win64-shipping.dll"
+  ],
+  "top_dirs": [
+   "caravansandwitch",
+   "engine"
+  ]
+ },
+ {
+  "app_name": "fe6c485736bc4ed48c835290ce48099b",
+  "title": "Delores: A Thimbleweed Park mini-adventure",
+  "json": false,
+  "version": 17,
+  "stored_as": 1,
+  "encrypted": false,
+  "preloaded": false,
+  "build": "1.0.89185-win",
+  "launch_exe": "Delores.exe",
+  "launch_command": "",
+  "prereq_name": "",
+  "prereq_path": "",
+  "prereq_args": "",
+  "files": 14,
+  "size": 55491334,
+  "chunks": 53,
+  "cdn_hosts": [
+   "egdownload.fastly-edge.com",
+   "egs-cloudfront-chunks.epicgamescdn.com",
+   "epicgames-download1.akamaized.net"
+  ],
+  "sdk_hits": [],
+  "top_dirs": []
+ }
+]
