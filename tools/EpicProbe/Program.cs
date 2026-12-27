@@ -5,6 +5,7 @@ using LANCommander.Epic.Auth;
 using LANCommander.Epic.Download;
 using LANCommander.Epic.Library;
 using LANCommander.Epic.Manifests;
+using LANCommander.Epic.Packaging;
 
 // epic-probe: tries the LANCommander.Epic library against the real Epic services.
 
@@ -33,6 +34,7 @@ try
         ["info", var game] => await Info(game),
         ["download", var game, var folder] => await DownloadGame(game, folder),
         ["verify", var manifestFile, var folder] => await Verify(manifestFile, folder),
+        ["package", var game, var output, .. var rest] => await Package(game, output, rest),
         ["logout"] => await Logout(),
         _ => Usage(),
     };
@@ -63,6 +65,9 @@ int Usage()
           info <spel>              build, startfil, förutsättningar, storlek, flaggor (laddar bara ner manifestet)
           download <spel> <mapp>   ladda ner hela spelet (återupptas om den avbryts)
           verify <manifest> <mapp> kontrollera en installerad mapp mot ett manifest, t.ex. .egstore/*.manifest
+          package <spel> <fil.lcx> [--from <mapp>] [--no-runtime-pack] [--best]
+                                   bygg ett LCX-paket. Med --from används en redan nedladdad mapp
+                                   (den kontrolleras mot manifestet och kompletteras vid behov).
           logout                   avsluta sessionen och glöm inloggningen
 
         <spel> = app-namn eller en del av titeln.
@@ -181,6 +186,46 @@ async Task<int> DownloadGame(string query, string folder)
 
     Console.WriteLine();
     Console.WriteLine($"Klart på {watch.Elapsed:hh\\:mm\\:ss}. Alla filer kontrollerade mot SHA-1. Manifestet sparat som .epic-manifest.");
+    return 0;
+}
+
+async Task<int> Package(string query, string output, string[] rest)
+{
+    string? from = null;
+    var runtimePack = true;
+    var compression = System.IO.Compression.CompressionLevel.Fastest;
+
+    for (var i = 0; i < rest.Length; i++)
+    {
+        switch (rest[i])
+        {
+            case "--from" when i + 1 < rest.Length: from = rest[++i]; break;
+            case "--no-runtime-pack": runtimePack = false; break;
+            case "--best": compression = System.IO.Compression.CompressionLevel.Optimal; break;
+            default: return Usage();
+        }
+    }
+
+    var game = await Find(query);
+    var build = await Build(game);
+    var options = new PackageOptions { RuntimePackLinked = runtimePack, Compression = compression, Platform = "PC (Microsoft Windows)" };
+    var plan = PackagePlanner.Plan(game, build.Manifest, options);
+
+    var folder = from ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, Path.GetFileNameWithoutExtension(output) + ".files");
+
+    // Downloads what is missing or wrong; files already in place are only checked.
+    Console.WriteLine($"Kontrollerar/laddar ner {plan.Files.Count} filer till {folder} …");
+    await new EpicDownloader(http).DownloadAsync(build, plan.Files, folder);
+
+    Console.WriteLine($"Packar {output} …");
+    var result = await EpicPackageBuilder.BuildAsync(game, build.Manifest, plan, folder, output, options);
+
+    Console.WriteLine();
+    Console.WriteLine(plan.Report);
+    Console.WriteLine();
+    Console.WriteLine($"Klart: {new FileInfo(output).Length / 1_000_000d:N0} MB, {result.Game.Scripts.Count} skript, External ID Epic = {game.AppName}.");
+    if (runtimePack)
+        Console.WriteLine("Koppla Runtime Pack till spelet i servern efter importen (det här verktyget känner inte till serverns redistributables).");
     return 0;
 }
 
