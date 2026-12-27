@@ -43,6 +43,14 @@ public static class EpicPackageBuilder
 
         result.Notes = options.ReportInNotes ? plan.Report : options.Notes!;
 
+        // A DLC goes into its game's folder, and the game starts it.
+        if (game.IsDlc && options.BaseGameId is { } baseGameId && baseGameId != Guid.Empty)
+        {
+            result.BaseGameId = baseGameId;
+            result.InstallTo = LANCommander.SDK.Enums.GameInstallLocation.BaseGameDirectory;
+            result.Actions.Clear();
+        }
+
         foreach (var redistributable in options.Redistributables)
             result.Redistributables.Add(new Sdk.Redistributable { Id = redistributable.Id, Name = redistributable.Name });
 

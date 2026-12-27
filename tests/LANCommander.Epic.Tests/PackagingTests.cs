@@ -126,4 +126,24 @@ public class PackagingTests : IDisposable
         using var archive = new ZipArchive(zip.GetEntry($"Archives/{game.Archives.Single().Id}")!.Open());
         Assert.Equal(["Data/level.pak", "Epic-import.txt", "Game.exe"], archive.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public async Task A_dlc_installs_into_its_game()
+    {
+        var (manifest, folder) = Build();
+        var dlc = Delores() with { MainGameItemId = "base-item" };
+        var baseGame = Guid.NewGuid();
+        var options = new PackageOptions { BaseGameId = baseGame };
+        var output = Path.Combine(_directory, "dlc.lcx");
+
+        await EpicPackageBuilder.BuildAsync(dlc, manifest, PackagePlanner.Plan(dlc, manifest, options), folder, output, options);
+
+        using var zip = ZipFile.OpenRead(output);
+        var game = ManifestHelper.Deserialize<Sdk.Game>(new StreamReader(zip.GetEntry(ManifestHelper.ManifestFilename)!.Open()).ReadToEnd());
+
+        Assert.Equal(GameType.Expansion, game.Type);
+        Assert.Equal(baseGame, game.BaseGameId);
+        Assert.Equal(GameInstallLocation.BaseGameDirectory, game.InstallTo);
+        Assert.Empty(game.Actions);
+    }
 }

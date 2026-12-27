@@ -1,0 +1,489 @@
+@page "/Plugins/Epic"
+@implements IDisposable
+@inject EpicAccountStore Accounts
+@inject EpicLibraryService Library
+@inject EpicLibraryCache LibraryCache
+@inject EpicImportJobService Jobs
+@inject EpicImportMapStore Imported
+@inject EpicSettingsStore Settings
+@inject IStorageLocationProvider StorageLocations
+@inject NotificationService Notifications
+
+<EpicHeader Current="@EpicRoutes.Library" />
+
+<PageContent>
+    @if (_accounts.Count == 0)
+    {
+        <Empty Title="No Epic accounts linked" Description="Link an Epic account to see the games it owns." Icon="IconType.Storefront">
+            <Button Primary Href="@EpicRoutes.Accounts" Icon="IconType.SignIn">Link an account</Button>
+        </Empty>
+    }
+    else
+    {
+        <div class="epc-stack epc-library">
+            @foreach (var account in _accounts.Where(account => account.NeedsReauthentication))
+            {
+                <Alert Warning Title="@($"{account.Name} has to be linked again")">
+                    <ChildContent>
+                        Epic stopped accepting this account's sign-in, so its games are missing here. Imports queued from it will fail until it is linked again.
+                    </ChildContent>
+                    <Action><a href="@EpicRoutes.Accounts">Link again</a></Action>
+                </Alert>
+            }
+
+            @foreach (var problem in _problems)
+            {
+                <Alert Warning>@problem</Alert>
+            }
+
+            <div class="epc-stats">
+                <Card>
+                    <Statistic Title="Owned on Epic" Value="@_games.Count.ToString("N0")"
+                               Delta="@(_readableAccounts switch { 0 => null, 1 => "on 1 account", _ => $"across {_readableAccounts} accounts" })" />
+                </Card>
+                <Card>
+                    <Statistic Title="Imported" Value="@_importedCount.ToString("N0")" Delta="in LANCommander"
+                               Usage="@(_games.Count == 0 ? 0 : 100.0 * _importedCount / _games.Count)" />
+                </Card>
+                <Card>
+                    <Statistic Title="Updates on Epic" Delta="newer versions">
+                        <span class="@(_counts[Filter.Updates] > 0 ? "epc-warning-text" : null)">@_counts[Filter.Updates].ToString("N0")</span>
+                    </Statistic>
+                </Card>
+                <Card>
+                    <div class="lc-statistic">
+                        <div class="lc-statistic-title">Importing</div>
+                        <div class="lc-statistic-row">
+                            <span class="lc-statistic-value">@_activeCount.ToString("N0")</span>
+                            <a class="lc-statistic-delta" href="@EpicRoutes.Imports">View imports</a>
+                        </div>
+                    </div>
+                </Card>
+            </div>
+
+            <section class="epc-section" aria-label="Games">
+                <Table TItem="EpicOwnedGame"
+                       Items="_rows"
+                       Key="game => game.AppName"
+                       Selectable
+                       Values="_selected"
+                       ValuesChanged="SelectionChanged"
+                       RowSelectable="CanImport"
+                       Searchable
+                       SearchText="game => game.Title"
+                       SearchPlaceholder="Search games"
+                       TotalChanged="total => _shown = total"
+                       PageSize="50"
+                       EmptyText="@(_loading ? "Reading the library from Epic" : "No games here")"
+                       SettingsKey="plugin-epc-library">
+                    <LeftToolbar>
+                        <div class="epc-segmented" role="group" aria-label="Show">
+                            @foreach (var (filter, label) in Filters)
+                            {
+                                <button type="button" class="@(_filter == filter ? "epc-seg is-active" : "epc-seg")" aria-pressed="@(_filter == filter ? "true" : "false")" @onclick="() => FilterBy(filter)">
+                                    @label<span class="epc-seg-count">@_counts[filter].ToString("N0")</span>
+                                </button>
+                            }
+                        </div>
+                    </LeftToolbar>
+                    <RightToolbar>
+                        @if (_accounts.Count > 1)
+                        {
+                            <Select TValue="Guid" Items="_accountItems" Value="_accountId" ValueChanged="AccountChangedAsync" Small aria-label="Account" Style="width: 170px" />
+                        }
+                        <Button Small Icon="IconType.ArrowClockwise" OnClick="() => LoadAsync(refresh: true)" Loading="_loading">Refresh</Button>
+                    </RightToolbar>
+                    <Columns>
+                        <TemplateColumn TItem="EpicOwnedGame" Title="Game">
+                            <div class="epc-title-cell">
+                                <EpicCover Src="@context.ImageUrl" Key="@context.AppName" />
+                                <div>
+                                    <div class="epc-title">@context.Title</div>
+                                    <div class="epc-meta">@Meta(context)</div>
+                                </div>
+                            </div>
+                        </TemplateColumn>
+                        <TemplateColumn TItem="EpicOwnedGame" Title="Developer" Width="200px">
+                            <span class="epc-meta">@context.Developer</span>
+                        </TemplateColumn>
+                        <TemplateColumn TItem="EpicOwnedGame" Title="Flags" Width="220px">
+                            <div class="epc-flags">
+                                @foreach (var flag in context.Flags)
+                                {
+                                    <Tooltip Title="@PackagePlanner.Describe(flag, context.Game)">
+                                        <Tag Small Warning="@(flag != EpicGameFlag.NotInstallable)" Danger="@(flag == EpicGameFlag.NotInstallable)">@EpicFormat.FlagLabel(flag)</Tag>
+                                    </Tooltip>
+                                }
+                            </div>
+                        </TemplateColumn>
+                        <TemplateColumn TItem="EpicOwnedGame" Title="Status" Width="190px">
+                            @switch (StateOf(context))
+                            {
+                                case RowState.Importing when ActiveJob(context.AppName) is { } job:
+                                    <Tag Primary>@EpicFormat.StageLabel(job.Stage)@(job.Progress is { } progress ? $" {progress * 100:0}%" : "")</Tag>
+                                    @if (job.Progress is { } fraction)
+                                    {
+                                        <div class="epc-progress" style="margin-top: 7px; width: 150px"><i style="width: @((fraction * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></i></div>
+                                    }
+                                    break;
+                                case RowState.Queued:
+                                    <Tag>Queued</Tag>
+                                    break;
+                                case RowState.Imported:
+                                    <Tag Success>Imported</Tag>
+                                    break;
+                                case RowState.Update:
+                                    <Tag Warning>Update available</Tag>
+                                    break;
+                                case RowState.NoBuild:
+                                    <span class="epc-meta">No download</span>
+                                    break;
+                                default:
+                                    <span class="epc-meta">Not imported</span>
+                                    break;
+                            }
+                        </TemplateColumn>
+                        <TemplateColumn TItem="EpicOwnedGame" Title="Actions" HideTitle Width="120px">
+                            <div class="epc-row-actions">
+                                @switch (StateOf(context))
+                                {
+                                    case RowState.Imported when _imported.GetValueOrDefault(context.AppName) is { } record:
+                                        <Button ExtraSmall Text Href="@($"/Games/{record.GameId}")">Open game</Button>
+                                        break;
+                                    case RowState.Update:
+                                        <Button ExtraSmall OnClick="() => Import([context])">Update</Button>
+                                        break;
+                                    case RowState.New:
+                                        <Button ExtraSmall OnClick="() => Import([context])">Import</Button>
+                                        break;
+                                    case RowState.Importing or RowState.Queued:
+                                        <Button ExtraSmall Text Href="@EpicRoutes.Imports">View</Button>
+                                        break;
+                                }
+                            </div>
+                        </TemplateColumn>
+                    </Columns>
+                </Table>
+
+                <div class="epc-table-foot">
+                    <span class="epc-caption">
+                        Showing @_shown.ToString("N0") of @_games.Count.ToString("N0")
+                        @if (ReadOn() is { } readOn)
+                        {
+                            <text> · Library read from Epic @EpicFormat.Ago(readOn)</text>
+                        }
+                    </span>
+                    <span class="epc-caption">Flagged games may need the Epic launcher; hover a flag to see why. Unreal Engine content isn't listed.</span>
+                </div>
+            </section>
+
+            @if (_selected.Count > 0)
+            {
+                var updates = _selected.Count(game => _imported.ContainsKey(game.AppName));
+
+                <div class="epc-selectbar" role="region" aria-label="Import selected games">
+                    <div class="epc-selectbar-count">
+                        <Badge Count="_selected.Count" />
+                        <span>@(_selected.Count == 1 ? "game selected" : "games selected")</span>
+                    </div>
+                    <span class="epc-selectbar-divider" aria-hidden="true"></span>
+                    @if (_storageItems.Count > 0)
+                    {
+                        <label class="epc-field-inline">
+                            Store in
+                            <Select TValue="Guid" Items="_storageItems" @bind-Value="_storageLocationId" Small Style="width: 250px" />
+                        </label>
+                    }
+                    @if (updates > 0)
+                    {
+                        <span class="epc-caption epc-secondary">
+                            @(updates == 1 ? "1 is already imported and will be updated in place" : $"{updates} are already imported and will be updated in place")
+                        </span>
+                    }
+                    <div class="epc-spacer"></div>
+                    <Button Small Text OnClick="ClearSelection">Clear</Button>
+                    <Button Small Primary Icon="IconType.DownloadSimple" OnClick="() => Import(_selected.ToList())">
+                        @(_selected.Count == 1 ? "Import 1 game" : $"Import {_selected.Count} games")
+                    </Button>
+                </div>
+            }
+        </div>
+    }
+</PageContent>
+
+@code {
+    enum Filter { All, NotImported, Updates, Imported, Importing, Flagged }
+
+    enum RowState { New, Update, Imported, Importing, Queued, NoBuild }
+
+    static readonly (Filter Filter, string Label)[] Filters =
+    [
+        (Filter.All, "All"),
+        (Filter.NotImported, "Not imported"),
+        (Filter.Updates, "Updates"),
+        (Filter.Imported, "Imported"),
+        (Filter.Importing, "Importing"),
+        (Filter.Flagged, "Flagged"),
+    ];
+
+    IReadOnlyList<EpicAccount> _accounts = [];
+    IReadOnlyList<EpicOwnedGame> _games = [];
+    IReadOnlyList<EpicOwnedGame> _rows = [];
+    IReadOnlyList<string> _problems = [];
+    IList<EpicOwnedGame> _selected = new List<EpicOwnedGame>();
+    IReadOnlyDictionary<string, EpicImportRecord> _imported = new Dictionary<string, EpicImportRecord>();
+    IReadOnlyList<EpicImportJobSnapshot> _jobs = [];
+    Dictionary<Filter, int> _counts = Enum.GetValues<Filter>().ToDictionary(filter => filter, _ => 0);
+
+    List<SelectItem<Guid>> _accountItems = [];
+    List<SelectItem<Guid>> _storageItems = [];
+
+    Filter _filter = Filter.All;
+    Guid _accountId = Guid.Empty;
+    Guid _storageLocationId = Guid.Empty;
+    int _shown;
+    int _importedCount;
+    int _activeCount;
+    int _readableAccounts;
+    bool _loading;
+    CancellationTokenSource _cancellation = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Jobs.Changed += OnStateChanged;
+        Imported.Changed += OnStateChanged;
+        Accounts.Changed += OnAccountsChanged;
+
+        var settings = Settings.Current;
+
+        _imported = Imported.GetAll();
+        _jobs = Jobs.Jobs;
+        ReadAccounts();
+
+        try
+        {
+            var locations = await StorageLocations.GetAsync(StorageLocationType.Archive);
+
+            _storageItems = locations.Select(location => new SelectItem<Guid>(location.Id, location.Default ? $"{location.Path} (default)" : location.Path)).ToList();
+            _storageLocationId = locations.FirstOrDefault(location => location.Id == settings.DefaultStorageLocationId)?.Id
+                                 ?? locations.FirstOrDefault(location => location.Default)?.Id
+                                 ?? locations.FirstOrDefault()?.Id
+                                 ?? Guid.Empty;
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, "Could not read the storage locations");
+        }
+
+        if (_accounts.Count > 0)
+            await LoadAsync(refresh: false);
+    }
+
+    void ReadAccounts()
+    {
+        _accounts = Accounts.GetAll();
+        _accountItems = [new SelectItem<Guid>(Guid.Empty, "All accounts"), .. _accounts.Select(account => new SelectItem<Guid>(account.Id, account.Name))];
+
+        if (_accountId != Guid.Empty && _accounts.All(account => account.Id != _accountId))
+            _accountId = Guid.Empty;
+    }
+
+    async Task AccountChangedAsync(Guid accountId)
+    {
+        _accountId = accountId;
+        _selected = new List<EpicOwnedGame>();
+
+        await LoadAsync(refresh: false);
+    }
+
+    async Task LoadAsync(bool refresh)
+    {
+        _loading = true;
+
+        try
+        {
+            (_games, _problems) = await Library.GetOwnedGamesAsync(_accountId == Guid.Empty ? null : _accountId, refresh, _cancellation.Token);
+
+            // Account problems that the sign-in alerts already explain are not repeated
+            _problems = _problems.Where(problem => !_accounts.Any(account => account.NeedsReauthentication && problem.StartsWith(account.Name, StringComparison.Ordinal))).ToList();
+            _readableAccounts = _accounts.Count(account => !account.NeedsReauthentication && (_accountId == Guid.Empty || account.Id == _accountId));
+            _selected = _selected.Where(selected => _games.Any(game => game.AppName == selected.AppName)).ToList();
+
+            Rebuild();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, "Could not read the Epic library");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    /// <summary>Works out the counts and the rows the current filter shows.</summary>
+    void Rebuild()
+    {
+        var states = _games.Select(game => (Game: game, State: StateOf(game))).ToList();
+
+        foreach (var filter in Enum.GetValues<Filter>())
+            _counts[filter] = states.Count(row => Matches(filter, row.Game, row.State));
+
+        _importedCount = _counts[Filter.Imported];
+        _activeCount = _jobs.Count(job => job.Stage.IsActive());
+
+        var rows = states.Where(row => Matches(_filter, row.Game, row.State)).Select(row => row.Game).ToList();
+
+        // The table reloads whenever it is handed a new list, so it keeps the old one if nothing moved
+        if (!rows.SequenceEqual(_rows))
+            _rows = rows;
+
+        // Games that can no longer be imported drop out of the selection
+        if (_selected.Any(game => !CanImport(game)))
+            _selected = _selected.Where(CanImport).ToList();
+    }
+
+    static bool Matches(Filter filter, EpicOwnedGame game, RowState state) => filter switch
+    {
+        Filter.NotImported => state is RowState.New or RowState.NoBuild,
+        Filter.Flagged => game.Flags.Count > 0,
+        Filter.Updates => state is RowState.Update,
+        Filter.Imported => state is RowState.Imported or RowState.Update,
+        Filter.Importing => state is RowState.Importing or RowState.Queued,
+        _ => true,
+    };
+
+    void FilterBy(Filter filter)
+    {
+        _filter = filter;
+
+        Rebuild();
+    }
+
+    RowState StateOf(EpicOwnedGame game)
+    {
+        if (ActiveJob(game.AppName) is { } job)
+            return job.Stage == EpicImportStage.Queued ? RowState.Queued : RowState.Importing;
+
+        if (_imported.GetValueOrDefault(game.AppName) is not { } record)
+            return game.Installable ? RowState.New : RowState.NoBuild;
+
+        return game.LiveVersionId is { Length: > 0 } live
+               && record.Version is { Length: > 0 } imported
+               && !string.Equals(live, imported, StringComparison.OrdinalIgnoreCase)
+            ? RowState.Update
+            : RowState.Imported;
+    }
+
+    void SelectionChanged(IList<EpicOwnedGame> selected) => _selected = selected;
+
+    void ClearSelection() => _selected = new List<EpicOwnedGame>();
+
+    void Import(IReadOnlyList<EpicOwnedGame> games)
+    {
+        var queued = 0;
+        var skipped = new List<string>();
+
+        // Games before their DLC, so a DLC finds its game already imported.
+        foreach (var game in games.Where(game => game.Installable).OrderBy(game => game.IsDlc))
+        {
+            try
+            {
+                Jobs.Enqueue(new EpicImportRequest(
+                    game.AccountId,
+                    game.AppName,
+                    game.Namespace,
+                    game.CatalogItemId,
+                    game.Title,
+                    _storageLocationId == Guid.Empty ? null : _storageLocationId));
+
+                queued++;
+            }
+            catch (InvalidOperationException)
+            {
+                skipped.Add(game.Title);
+            }
+        }
+
+        _selected = _selected.Where(game => !games.Contains(game)).ToList();
+
+        if (queued > 0)
+            Notifications.Success(
+                queued == 1 ? $"Queued {games[0].Title} for import" : $"Queued {queued} games for import",
+                action: new NotificationAction("View imports", EpicRoutes.Imports));
+
+        if (skipped.Count > 0)
+            Notifications.Warning("Already importing", string.Join(", ", skipped));
+    }
+
+    bool CanImport(EpicOwnedGame game) => game.Installable && ActiveJob(game.AppName) is null;
+
+    EpicImportJobSnapshot? ActiveJob(string appName)
+        => _jobs.FirstOrDefault(job => job.AppName == appName && job.Stage.IsActive());
+
+    string Meta(EpicOwnedGame game)
+    {
+        var parts = new List<string>();
+
+        if (game.IsDlc)
+            parts.Add(BaseTitle(game) is { } baseTitle ? $"DLC for {baseTitle}" : "DLC");
+
+        if (_accounts.Count > 1 && _accounts.FirstOrDefault(account => account.Id == game.AccountId) is { } owner)
+            parts.Add(owner.Name);
+
+        return string.Join(" · ", parts);
+    }
+
+    string? BaseTitle(EpicOwnedGame dlc)
+        => _games.FirstOrDefault(game => game.CatalogItemId == dlc.Game.MainGameItemId)?.Title;
+
+    DateTimeOffset? ReadOn()
+        => _accounts
+            .Where(account => _accountId == Guid.Empty || account.Id == _accountId)
+            .Select(account => LibraryCache.ReadOn(account.Id))
+            .OfType<DateTimeOffset>()
+            .DefaultIfEmpty()
+            .Min() is { } readOn && readOn != default ? readOn : null;
+
+    void OnStateChanged()
+        => InvokeAsync(() =>
+        {
+            _jobs = Jobs.Jobs;
+            _imported = Imported.GetAll();
+
+            Rebuild();
+            StateHasChanged();
+        });
+
+    void OnAccountsChanged()
+        => InvokeAsync(async () =>
+        {
+            // Tokens are refreshed as games are read, which changes the store but not what it lists
+            var before = AccountsSignature();
+
+            ReadAccounts();
+
+            if (AccountsSignature() == before)
+                return;
+
+            if (_accounts.Count > 0)
+                await LoadAsync(refresh: false);
+
+            StateHasChanged();
+        });
+
+    string AccountsSignature() => string.Join(",", _accounts.Select(account => $"{account.Id}:{account.NeedsReauthentication}"));
+
+    public void Dispose()
+    {
+        Jobs.Changed -= OnStateChanged;
+        Imported.Changed -= OnStateChanged;
+        Accounts.Changed -= OnAccountsChanged;
+
+        _cancellation.Cancel();
+        _cancellation.Dispose();
+    }
+}

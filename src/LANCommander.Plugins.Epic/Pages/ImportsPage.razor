@@ -1,0 +1,273 @@
+@page "/Plugins/Epic/Imports"
+@implements IDisposable
+@inject EpicImportJobService Jobs
+@inject EpicAccountStore Accounts
+@inject EpicLibraryCache LibraryCache
+@inject EpicSettingsStore Settings
+
+<EpicHeader Current="@EpicRoutes.Imports" />
+
+<PageContent>
+    @if (_jobs.Count == 0)
+    {
+        <Empty Title="Nothing has been imported yet" Description="Games imported from the library will show here." Icon="IconType.ListChecks">
+            <Button Primary Href="@EpicRoutes.Library" Icon="IconType.Storefront">Library</Button>
+        </Empty>
+    }
+    else
+    {
+        <div class="epc-stack">
+            @if (_running.Count > 0 || _queued.Count > 0)
+            {
+                <section class="epc-section" aria-labelledby="epc-running">
+                    <div class="epc-section-head" style="align-items: baseline">
+                        <h2 id="epc-running" class="epc-kicker">In progress</h2>
+                        <span class="epc-caption">
+                            @_running.Count of @EpicFormat.Count(Slots, "import slot", "import slots") in use · <a href="@EpicRoutes.Settings">Change in Settings</a>
+                        </span>
+                    </div>
+
+                    @foreach (var job in _running)
+                    {
+                        <Card>
+                            <div class="epc-job">
+                                <div class="epc-job-head">
+                                    <EpicCover Src="@Cover(job)" Key="@CoverKey(job)" Large />
+                                    <div class="epc-job-heading">
+                                        <div class="epc-job-title">@job.Title <Tag Primary>@EpicFormat.StageLabel(job.Stage)</Tag></div>
+                                        <div class="epc-meta" style="margin-top: 3px">
+                                            @Meta(job, from: true) · queued <LocalTime Value="job.CreatedOn.UtcDateTime" Format="HH:mm" />
+                                        </div>
+                                    </div>
+                                    <Button Small Danger Icon="IconType.X" OnClick="() => Jobs.Cancel(job.Id)">Cancel</Button>
+                                </div>
+
+                                @{ var stages = StagesFor(job); var current = Array.IndexOf(stages, job.Stage); }
+                                <ol class="epc-stepper" style="--epc-steps: @stages.Length" aria-label="Import stages">
+                                    @for (var i = 0; i < stages.Length; i++)
+                                    {
+                                        var state = i < current ? "epc-stage is-done" : i == current ? "epc-stage is-now" : "epc-stage";
+                                        <li class="@state" aria-current="@(i == current ? "step" : null)" style="@(i == current ? $"--epc-stage-progress: {Percent(job.Progress)}%" : null)">
+                                            <i></i>@EpicFormat.StageLabel(stages[i])
+                                        </li>
+                                    }
+                                </ol>
+
+                                <div style="display: flex; flex-direction: column; gap: 8px">
+                                    @if (job.Progress is { } progress)
+                                    {
+                                        <div class="epc-progress is-lg" role="progressbar" aria-valuenow="@Percent(progress)" aria-valuemin="0" aria-valuemax="100" aria-label="@($"{EpicFormat.StageLabel(job.Stage)} progress")">
+                                            <i style="width: @Percent(progress)%"></i>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <Progress Indeterminate NoValue />
+                                    }
+                                    <div class="epc-progress-detail">
+                                        <span class="epc-mono epc-secondary">@Transfer(job)</span>
+                                        <span class="epc-mono">@Remaining(job)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </Card>
+                    }
+
+                    @if (_queued.Count > 0)
+                    {
+                        <Card Class="epc-queue">
+                            @for (var i = 0; i < _queued.Count; i++)
+                            {
+                                var job = _queued[i];
+                                // Child content renders after the loop has moved on, so it needs its own copy
+                                var place = i == 0 ? "Queued · next" : $"Queued · {Ordinal(i + 1)}";
+                                <div class="epc-queue-row">
+                                    <EpicCover Src="@Cover(job)" Key="@CoverKey(job)" Small />
+                                    <div class="epc-queue-title">
+                                        <div class="epc-title">@job.Title</div>
+                                        <div class="epc-meta">@Meta(job, from: true)</div>
+                                    </div>
+                                    <Tag>@place</Tag>
+                                    <span class="epc-caption" style="min-width: 150px">Starts when a slot is free</span>
+                                    <Button Small Text Icon="IconType.X" title="@($"Cancel {job.Title}")" aria-label="@($"Cancel {job.Title}")" OnClick="() => Jobs.Cancel(job.Id)" />
+                                </div>
+                            }
+                        </Card>
+                    }
+                </section>
+            }
+
+            @if (_finished.Count > 0)
+            {
+                <section class="epc-section" aria-labelledby="epc-history">
+                    <div class="epc-section-head">
+                        <h2 id="epc-history" class="epc-kicker">History</h2>
+                        <Badge Count="_finished.Count" Neutral />
+                        <div class="epc-spacer"></div>
+                        <Button Small Icon="IconType.Trash" OnClick="() => Jobs.ClearFinished()">Clear finished</Button>
+                    </div>
+
+                    <Table TItem="EpicImportJobSnapshot" Items="_finished" Key="job => job.Id" PageSize="25" SettingsKey="plugin-epc-imports">
+                        <Columns>
+                            <TemplateColumn TItem="EpicImportJobSnapshot" Title="Game">
+                                <div class="epc-title-cell">
+                                    <EpicCover Src="@Cover(context)" Key="@CoverKey(context)" />
+                                    <div>
+                                        <div class="epc-title">@context.Title</div>
+                                        <div class="epc-meta">@Meta(context, from: false)</div>
+                                    </div>
+                                </div>
+                            </TemplateColumn>
+                            <TemplateColumn TItem="EpicImportJobSnapshot" Title="Result" Width="34%">
+                                <div style="padding: 10px 0">
+                                    <Tag Success="@(context.Stage == EpicImportStage.Completed)" Danger="@(context.Stage == EpicImportStage.Failed)">
+                                        @EpicFormat.StageLabel(context.Stage)
+                                    </Tag>
+                                    @if (context.Stage == EpicImportStage.Failed && !string.IsNullOrEmpty(context.Error))
+                                    {
+                                        <div class="epc-caption epc-danger-text" style="margin-top: 6px">@context.Error</div>
+                                    }
+                                    @if (context.Warnings.Count > 0)
+                                    {
+                                        <details class="epc-warnings">
+                                            <summary class="epc-caption epc-warning-text">@EpicFormat.Count(context.Warnings.Count, "warning", "warnings")</summary>
+                                            <ul>
+                                                @foreach (var warning in context.Warnings)
+                                                {
+                                                    <li class="epc-caption epc-secondary">@warning</li>
+                                                }
+                                            </ul>
+                                        </details>
+                                    }
+                                </div>
+                            </TemplateColumn>
+                            <TemplateColumn TItem="EpicImportJobSnapshot" Title="Finished" Width="150px">
+                                @if (context.CompletedOn is { } completed)
+                                {
+                                    <span class="epc-meta"><LocalTime Value="completed.UtcDateTime" Format="d MMM HH:mm" /></span>
+                                }
+                            </TemplateColumn>
+                            <TemplateColumn TItem="EpicImportJobSnapshot" Title="Took" Width="100px">
+                                @if (context.CompletedOn is { } completed && context.StartedOn is { } started)
+                                {
+                                    <span class="epc-mono">@EpicFormat.Duration(completed - started)</span>
+                                }
+                            </TemplateColumn>
+                            <TemplateColumn TItem="EpicImportJobSnapshot" Title="Actions" HideTitle Width="170px">
+                                <div class="epc-row-actions">
+                                    @if (context.Stage == EpicImportStage.Completed && context.GameId is { } gameId)
+                                    {
+                                        <Button ExtraSmall Text Href="@($"/Games/{gameId}")">Open game</Button>
+                                    }
+                                    @if (context.Stage is EpicImportStage.Failed or EpicImportStage.Cancelled)
+                                    {
+                                        <Button ExtraSmall Icon="IconType.ArrowClockwise" OnClick="() => Jobs.Retry(context.Id)">Retry</Button>
+                                    }
+                                    <Button ExtraSmall Text Icon="IconType.Trash" title="Remove from history" aria-label="@($"Remove {context.Title} from history")" OnClick="() => Jobs.Remove(context.Id)" />
+                                </div>
+                            </TemplateColumn>
+                        </Columns>
+                    </Table>
+                </section>
+            }
+        </div>
+    }
+</PageContent>
+
+@code {
+    static readonly EpicImportStage[] Stages =
+        [EpicImportStage.Resolving, EpicImportStage.Downloading, EpicImportStage.Packaging, EpicImportStage.Importing];
+
+    IReadOnlyList<EpicImportJobSnapshot> _jobs = [];
+    List<EpicImportJobSnapshot> _running = [];
+    List<EpicImportJobSnapshot> _queued = [];
+    List<EpicImportJobSnapshot> _finished = [];
+    IReadOnlyList<EpicAccount> _accounts = [];
+
+    /// <summary>How many imports run at once: what the worker started with, else the setting.</summary>
+    int Slots => Jobs.Concurrency > 0 ? Jobs.Concurrency : Settings.Current.MaxConcurrentImports;
+
+    protected override void OnInitialized()
+    {
+        Read();
+
+        Jobs.Changed += OnJobsChanged;
+    }
+
+    void Read()
+    {
+        _jobs = Jobs.Jobs;
+        _accounts = Accounts.GetAll();
+        _running = _jobs.Where(job => job.Stage.IsActive() && job.Stage != EpicImportStage.Queued).OrderBy(job => job.StartedOn).ToList();
+        // Oldest first: the order they will start in
+        _queued = _jobs.Where(job => job.Stage == EpicImportStage.Queued).OrderBy(job => job.CreatedOn).ToList();
+
+        var finished = _jobs.Where(job => job.Stage.IsFinished()).OrderByDescending(job => job.CompletedOn ?? job.CreatedOn).ToList();
+
+        // The table reloads whenever it is handed a new list, which would lose its page
+        if (!finished.SequenceEqual(_finished))
+            _finished = finished;
+    }
+
+    static EpicImportStage[] StagesFor(EpicImportJobSnapshot job) => Stages;
+
+    string? Cover(EpicImportJobSnapshot job) => LibraryCache.Find(job.AppName)?.ImageUrl;
+
+    static string CoverKey(EpicImportJobSnapshot job) => job.AppName;
+
+    string Meta(EpicImportJobSnapshot job, bool from)
+    {
+        var parts = new List<string>();
+
+        if (job.VersionId is { Length: > 0 } version)
+            parts.Add($"version {version[..Math.Min(8, version.Length)]}");
+
+        if (_accounts.FirstOrDefault(account => account.Id == job.AccountId) is { } account)
+            parts.Add(from ? $"from {account.Name}" : account.Name);
+
+        return string.Join(" · ", parts);
+    }
+
+    static string Percent(double? fraction) => ((fraction ?? 0) * 100).ToString("0.#", CultureInfo.InvariantCulture);
+
+    static string Transfer(EpicImportJobSnapshot job)
+    {
+        if (job.Stage == EpicImportStage.Downloading && job.BytesTotal > 0)
+        {
+            var transfer = $"{EpicFormat.Bytes(job.BytesCompleted)} of {EpicFormat.Bytes(job.BytesTotal)}";
+
+            return job.BytesPerSecond is > 0 and var speed ? $"{transfer} · {EpicFormat.Bytes(speed)}/s" : transfer;
+        }
+
+        return job.Message ?? "";
+    }
+
+    static string Remaining(EpicImportJobSnapshot job)
+    {
+        var parts = new List<string>();
+
+        if (job.Stage == EpicImportStage.Downloading && job.BytesTotal > 0 && job.BytesPerSecond is > 0 and var speed)
+            parts.Add($"{EpicFormat.Duration(TimeSpan.FromSeconds((job.BytesTotal - job.BytesCompleted) / speed))} left");
+
+        if (job.Stage == EpicImportStage.Downloading && !string.IsNullOrEmpty(job.Message))
+            parts.Add(job.Message);
+
+        return string.Join(" · ", parts);
+    }
+
+    static string Ordinal(int number) => (number % 100) switch
+    {
+        11 or 12 or 13 => $"{number}th",
+        _ => (number % 10) switch { 1 => $"{number}st", 2 => $"{number}nd", 3 => $"{number}rd", _ => $"{number}th" },
+    };
+
+    void OnJobsChanged()
+        => InvokeAsync(() =>
+        {
+            Read();
+
+            StateHasChanged();
+        });
+
+    public void Dispose() => Jobs.Changed -= OnJobsChanged;
+}

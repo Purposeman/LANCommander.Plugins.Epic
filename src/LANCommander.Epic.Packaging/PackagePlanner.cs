@@ -58,6 +58,9 @@ public sealed class PackageOptions
     /// <summary>The game's notes when the report does not go there, such as the ones an update keeps.</summary>
     public string? Notes { get; init; }
 
+    /// <summary>For a DLC: the LANCommander game it belongs to. It then installs into that game's folder.</summary>
+    public Guid? BaseGameId { get; init; }
+
     /// <summary>Redistributables to link.</summary>
     public IReadOnlyList<RedistributableLink> Redistributables { get; init; } = [];
 }

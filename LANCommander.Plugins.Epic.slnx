@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/LANCommander.Epic.Packaging/LANCommander.Epic.Packaging.csproj" />
     <Project Path="src/LANCommander.Epic/LANCommander.Epic.csproj" />
+    <Project Path="src/LANCommander.Plugins.Epic/LANCommander.Plugins.Epic.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/LANCommander.Epic.Tests/LANCommander.Epic.Tests.csproj" />

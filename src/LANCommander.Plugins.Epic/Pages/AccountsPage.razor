@@ -1,0 +1,233 @@
+@page "/Plugins/Epic/Accounts"
+@implements IDisposable
+@inject EpicAccountStore Accounts
+@inject EpicAccountLinker Linker
+@inject EpicLibraryService Library
+@inject EpicLibraryCache LibraryCache
+@inject NotificationService Notifications
+
+<EpicHeader Current="@EpicRoutes.Accounts" />
+
+<PageContent>
+    <div class="epc-columns">
+        <section class="epc-section" aria-labelledby="epc-linked">
+            <h2 id="epc-linked" class="epc-kicker">Linked accounts</h2>
+
+            @if (_accounts.Count == 0)
+            {
+                <Card>
+                    <Empty Small Title="No accounts linked yet" Description="Link an Epic account to start importing games." Icon="IconType.UserCircle" />
+                </Card>
+            }
+
+            @foreach (var account in _accounts)
+            {
+                <Card Class="@(account.NeedsReauthentication ? "epc-needs-attention" : null)">
+                    <div class="epc-account">
+                        <div class="epc-account-head">
+                            <Avatar Name="@account.Name" ColorKey="@account.UserId" Large />
+                            <div>
+                                <div class="epc-account-name">
+                                    @account.Name
+                                    @if (account.NeedsReauthentication)
+                                    {
+                                        <Tag Warning>Link again</Tag>
+                                    }
+                                    else
+                                    {
+                                        <Tag Success>Linked</Tag>
+                                    }
+                                </div>
+                                <div class="epc-meta" style="margin-top: 2px">
+                                    @if (LibraryCache.Count(account.Id) is { } count)
+                                    {
+                                        @EpicFormat.Count(count, "game", "games")<text> · </text>
+                                    }
+                                    linked <LocalTime Value="account.LinkedOn.UtcDateTime" Format="d MMM yyyy" />
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (account.NeedsReauthentication)
+                        {
+                            <Alert Warning>
+                                Epic no longer accepts this account's sign-in. Link it again with the steps beside this.
+                            </Alert>
+                        }
+
+                        <div class="epc-account-actions">
+                            @if (account.NeedsReauthentication)
+                            {
+                                <span class="epc-caption epc-mono-inline">@account.LastError</span>
+                            }
+                            else
+                            {
+                                <span class="epc-caption">
+                                    @(LibraryCache.ReadOn(account.Id) is { } readOn ? $"Library read {EpicFormat.Ago(readOn)}" : "Library not read recently")
+                                </span>
+                                <Button Small Icon="IconType.ArrowClockwise" Loading="_refreshing.Contains(account.Id)" OnClick="() => RefreshAsync(account)">Refresh library</Button>
+                            }
+                            <Popconfirm OnConfirm="() => RemoveAsync(account)" Title="@($"Unlink {account.Name}?")" Description="The plugin's session at Epic is ended. Imported games stay." OkText="Unlink" Danger>
+                                <Button Small Text Danger Icon="IconType.LinkBreak">Unlink</Button>
+                            </Popconfirm>
+                        </div>
+                    </div>
+                </Card>
+            }
+        </section>
+
+        <Card Title="Link an account" Subtitle="About a minute">
+            <ol class="epc-steps">
+                <li class="epc-step">
+                    <EpicStepNumber Number="1" Done="_openedSignIn || _code is not null" Now="!_openedSignIn && _code is null" />
+                    <div>
+                        <div class="epc-step-title">Sign in on Epic</div>
+                        <div class="epc-caption" style="margin-bottom: 10px">
+                            The plugin signs in the way the Epic Games Launcher does. Epic has no API for other applications, so you
+                            sign in on Epic's own page and paste back the code it shows.
+                        </div>
+                        <Button Small Href="@_signInUrl" NewTab Icon="IconType.SignIn" @onclick="() => _openedSignIn = true">Open Epic sign-in</Button>
+                    </div>
+                </li>
+                <li class="epc-step">
+                    <EpicStepNumber Number="2" Done="_code is not null" />
+                    <div>
+                        <div class="epc-step-title">Copy the code</div>
+                        <div class="epc-caption">
+                            After signing in, Epic shows a short piece of text with <span class="epc-code">"authorizationCode"</span> in it.
+                            Copy all of it, or just the code between the quotes. If you were already signed in, the text shows at once.
+                        </div>
+                    </div>
+                </li>
+                <li class="epc-step">
+                    <EpicStepNumber Number="3" Now="_openedSignIn || _code is not null" />
+                    <div>
+                        <div class="epc-step-title">Paste it</div>
+                        <label class="epc-step-label" for="epc-paste">Code</label>
+                        <div class="epc-paste">
+                            <TextInput id="epc-paste" Value="@_pasted" ValueChanged="PastedChanged" Immediate OnEnter="LinkAsync"
+                                       Placeholder='{"redirectUrl":"...","authorizationCode":"...","sid":null}' />
+                            <Button Primary OnClick="LinkAsync" Loading="_linking" Disabled="_code is null">Link account</Button>
+                        </div>
+                        @if (_error is not null)
+                        {
+                            <div class="epc-caption epc-paste-note epc-danger-text"><Icon Type="IconType.WarningCircle" />@_error</div>
+                        }
+                        else if (_code is not null)
+                        {
+                            <div class="epc-caption epc-paste-note epc-success-text"><Icon Type="IconType.CheckCircle" />Found a sign-in code. It works once and expires after a few minutes.</div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(_pasted))
+                        {
+                            <div class="epc-caption epc-paste-note epc-warning-text"><Icon Type="IconType.WarningCircle" />There is no sign-in code in that. Copy the whole text, including <span class="epc-code">"authorizationCode"</span>.</div>
+                        }
+                    </div>
+                </li>
+            </ol>
+        </Card>
+    </div>
+</PageContent>
+
+@code {
+    IReadOnlyList<EpicAccount> _accounts = [];
+    readonly HashSet<Guid> _refreshing = [];
+    string _signInUrl = "";
+    string? _pasted;
+    string? _code;
+    string? _error;
+    bool _linking;
+    bool _openedSignIn;
+
+    protected override void OnInitialized()
+    {
+        _accounts = Accounts.GetAll();
+        _signInUrl = EpicLogin.LoginUrl;
+
+        Accounts.Changed += OnChanged;
+        LibraryCache.Changed += OnChanged;
+    }
+
+    void PastedChanged(string? pasted)
+    {
+        _pasted = pasted;
+        _code = EpicLogin.ParseCode(pasted);
+        _error = null;
+    }
+
+    async Task LinkAsync()
+    {
+        if (_linking || _code is null || string.IsNullOrWhiteSpace(_pasted))
+            return;
+
+        _linking = true;
+        _error = null;
+
+        try
+        {
+            var account = await Linker.LinkAsync(_pasted);
+
+            LibraryCache.Invalidate(account.Id);
+
+            _pasted = null;
+            _code = null;
+            _openedSignIn = false;
+
+            Notifications.Success($"Linked {account.Name}");
+        }
+        catch (Exception exception) when (exception is ArgumentException or EpicApiException or HttpRequestException)
+        {
+            _error = exception is EpicApiException { StatusCode: System.Net.HttpStatusCode.BadRequest }
+                ? "Epic refused the code. Codes work once and only for a few minutes: open the sign-in again and paste the new code."
+                : exception.Message;
+        }
+        finally
+        {
+            // A new sign-in either way: the old code is spent.
+            _signInUrl = EpicLogin.LoginUrl;
+            _linking = false;
+        }
+    }
+
+    async Task RefreshAsync(EpicAccount account)
+    {
+        _refreshing.Add(account.Id);
+
+        try
+        {
+            var (_, problems) = await Library.GetOwnedGamesAsync(account.Id, refresh: true);
+
+            if (problems.Count > 0)
+                Notifications.Warning($"Could not read the library of {account.Name}", string.Join(" ", problems));
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, $"Could not read the library of {account.Name}");
+        }
+        finally
+        {
+            _refreshing.Remove(account.Id);
+        }
+    }
+
+    async Task RemoveAsync(EpicAccount account)
+    {
+        await Linker.UnlinkAsync(account.Id);
+        LibraryCache.Invalidate(account.Id);
+
+        Notifications.Success($"Unlinked {account.Name}");
+    }
+
+    void OnChanged()
+        => InvokeAsync(() =>
+        {
+            _accounts = Accounts.GetAll();
+
+            StateHasChanged();
+        });
+
+    public void Dispose()
+    {
+        Accounts.Changed -= OnChanged;
+        LibraryCache.Changed -= OnChanged;
+    }
+}
