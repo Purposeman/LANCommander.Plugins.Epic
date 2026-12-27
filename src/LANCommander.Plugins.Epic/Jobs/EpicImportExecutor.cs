@@ -34,6 +34,7 @@ public sealed class EpicImportExecutor(
     EpicLibraryCache library,
     EpicSettingsStore settings,
     EpicImportMapStore imports,
+    EpicTestMarkStore tested,
     IPackageImporter importer,
     IRedistributableProvider redistributables,
     IGameProvider games,
@@ -91,6 +92,9 @@ public sealed class EpicImportExecutor(
 
             var plan = PackagePlanner.Plan(game, build.Manifest, packageOptions);
             var warnings = Warnings(game, plan).ToList();
+
+            if (tested.Get(job.AppName) is { } mark)
+                warnings.Insert(0, "You marked this game as not DRM-free after testing it" + (mark.Note is null ? "." : $": {mark.Note}"));
 
             foreach (var warning in warnings)
                 reporter.Warning(warning);

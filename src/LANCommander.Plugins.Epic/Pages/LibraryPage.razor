@@ -5,6 +5,8 @@
 @inject EpicLibraryCache LibraryCache
 @inject EpicImportJobService Jobs
 @inject EpicImportMapStore Imported
+@inject EpicTestMarkStore Tested
+@inject AlertService Alerts
 @inject EpicSettingsStore Settings
 @inject IStorageLocationProvider StorageLocations
 @inject NotificationService Notifications
@@ -108,6 +110,12 @@
                         </TemplateColumn>
                         <TemplateColumn TItem="EpicOwnedGame" Title="Flags" Width="220px">
                             <div class="epc-flags">
+                                @if (_tested.GetValueOrDefault(context.AppName) is { } mark)
+                                {
+                                    <Tooltip Title="@MarkText(mark)">
+                                        <Tag Small Danger>Not DRM-free</Tag>
+                                    </Tooltip>
+                                }
                                 @foreach (var flag in context.Flags)
                                 {
                                     <Tooltip Title="@PackagePlanner.Describe(flag, context.Game)">
@@ -143,8 +151,20 @@
                                     break;
                             }
                         </TemplateColumn>
-                        <TemplateColumn TItem="EpicOwnedGame" Title="Actions" HideTitle Width="120px">
+                        <TemplateColumn TItem="EpicOwnedGame" Title="Actions" HideTitle Width="150px">
                             <div class="epc-row-actions">
+                                @if (_tested.ContainsKey(context.AppName))
+                                {
+                                    <Tooltip Title="Remove the not DRM-free mark">
+                                        <Button ExtraSmall Text Danger Icon="IconType.FlagBanner" IconFill OnClick="() => Unmark(context)" aria-label="Remove the not DRM-free mark" />
+                                    </Tooltip>
+                                }
+                                else
+                                {
+                                    <Tooltip Title="Mark as tested: not DRM-free">
+                                        <Button ExtraSmall Text Icon="IconType.Flag" OnClick="() => MarkAsync([context])" aria-label="Mark as tested: not DRM-free" />
+                                    </Tooltip>
+                                }
                                 @switch (StateOf(context))
                                 {
                                     case RowState.Imported when _imported.GetValueOrDefault(context.AppName) is { } record:
@@ -173,7 +193,7 @@
                             <text> · Library read from Epic @EpicFormat.Ago(readOn)</text>
                         }
                     </span>
-                    <span class="epc-caption">Flagged games may need the Epic launcher; hover a flag to see why. Unreal Engine content isn't listed.</span>
+                    <span class="epc-caption">Flagged games may need the Epic launcher; hover a flag to see why. Use the flag button to mark a game you tested as not DRM-free.</span>
                 </div>
             </section>
 
@@ -202,6 +222,7 @@
                     }
                     <div class="epc-spacer"></div>
                     <Button Small Text OnClick="ClearSelection">Clear</Button>
+                    <Button Small Icon="IconType.Flag" OnClick="() => MarkAsync(_selected.ToList())">Mark not DRM-free</Button>
                     <Button Small Primary Icon="IconType.DownloadSimple" OnClick="() => Import(_selected.ToList())">
                         @(_selected.Count == 1 ? "Import 1 game" : $"Import {_selected.Count} games")
                     </Button>
@@ -212,7 +233,7 @@
 </PageContent>
 
 @code {
-    enum Filter { All, NotImported, Updates, Imported, Importing, Flagged }
+    enum Filter { All, NotImported, Updates, Imported, Importing, Flagged, NotDrmFree }
 
     enum RowState { New, Update, Imported, Importing, Queued, NoBuild }
 
@@ -224,6 +245,7 @@
         (Filter.Imported, "Imported"),
         (Filter.Importing, "Importing"),
         (Filter.Flagged, "Flagged"),
+        (Filter.NotDrmFree, "Not DRM-free"),
     ];
 
     IReadOnlyList<EpicAccount> _accounts = [];
@@ -232,6 +254,7 @@
     IReadOnlyList<string> _problems = [];
     IList<EpicOwnedGame> _selected = new List<EpicOwnedGame>();
     IReadOnlyDictionary<string, EpicImportRecord> _imported = new Dictionary<string, EpicImportRecord>();
+    IReadOnlyDictionary<string, EpicTestMark> _tested = new Dictionary<string, EpicTestMark>();
     IReadOnlyList<EpicImportJobSnapshot> _jobs = [];
     Dictionary<Filter, int> _counts = Enum.GetValues<Filter>().ToDictionary(filter => filter, _ => 0);
 
@@ -252,11 +275,13 @@
     {
         Jobs.Changed += OnStateChanged;
         Imported.Changed += OnStateChanged;
+        Tested.Changed += OnStateChanged;
         Accounts.Changed += OnAccountsChanged;
 
         var settings = Settings.Current;
 
         _imported = Imported.GetAll();
+        _tested = Tested.GetAll();
         _jobs = Jobs.Jobs;
         ReadAccounts();
 
@@ -346,8 +371,9 @@
             _selected = _selected.Where(CanImport).ToList();
     }
 
-    static bool Matches(Filter filter, EpicOwnedGame game, RowState state) => filter switch
+    bool Matches(Filter filter, EpicOwnedGame game, RowState state) => filter switch
     {
+        Filter.NotDrmFree => _tested.ContainsKey(game.AppName),
         Filter.NotImported => state is RowState.New or RowState.NoBuild,
         Filter.Flagged => game.Flags.Count > 0,
         Filter.Updates => state is RowState.Update,
@@ -437,6 +463,34 @@
         return string.Join(" · ", parts);
     }
 
+    static string MarkText(EpicTestMark mark)
+        => $"Tested {mark.MarkedOn.ToLocalTime():yyyy-MM-dd}: needs the Epic launcher" + (mark.Note is null ? "." : $". {mark.Note}");
+
+    async Task MarkAsync(IReadOnlyList<EpicOwnedGame> games)
+    {
+        if (games.Count == 0)
+            return;
+
+        var note = await Alerts.PromptAsync(
+            games.Count == 1 ? $"Mark {games[0].Title} as not DRM-free" : $"Mark {games.Count} games as not DRM-free",
+            "What happened when you tried it? (optional)",
+            initialValue: "",
+            okText: "Mark",
+            placeholder: "E.g. asks for the Epic launcher at start",
+            required: false);
+
+        // Cancelled
+        if (note is null)
+            return;
+
+        foreach (var game in games)
+            Tested.Mark(game.AppName, game.Title, note);
+
+        Notifications.Success(games.Count == 1 ? $"{games[0].Title} marked as not DRM-free" : $"{games.Count} games marked as not DRM-free");
+    }
+
+    void Unmark(EpicOwnedGame game) => Tested.Unmark(game.AppName);
+
     string? BaseTitle(EpicOwnedGame dlc)
         => _games.FirstOrDefault(game => game.CatalogItemId == dlc.Game.MainGameItemId)?.Title;
 
@@ -453,6 +507,7 @@
         {
             _jobs = Jobs.Jobs;
             _imported = Imported.GetAll();
+            _tested = Tested.GetAll();
 
             Rebuild();
             StateHasChanged();
@@ -481,6 +536,7 @@
     {
         Jobs.Changed -= OnStateChanged;
         Imported.Changed -= OnStateChanged;
+        Tested.Changed -= OnStateChanged;
         Accounts.Changed -= OnAccountsChanged;
 
         _cancellation.Cancel();

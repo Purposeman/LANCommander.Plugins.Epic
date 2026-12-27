@@ -63,6 +63,7 @@ public sealed class EpicPlugin : IPlugin
         services.AddSingleton<EpicSettingsStore>();
         services.AddSingleton(provider => new EpicAccountStore(provider.GetRequiredService<EpicPluginPaths>()));
         services.AddSingleton<EpicImportMapStore>();
+        services.AddSingleton<EpicTestMarkStore>();
         services.AddSingleton<EpicImportJobService>(provider => new EpicImportJobService(
             provider.GetRequiredService<EpicPluginPaths>(),
             provider.GetRequiredService<ILogger<EpicImportJobService>>()));

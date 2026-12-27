@@ -211,6 +211,9 @@ public class PluginImportTests : IDisposable
     }
 
     private (EpicImportExecutor Executor, EpicSettingsStore Settings, EpicImportMapStore Imports, FakeImporter Importer, EpicLibraryCache Library, Guid Account) Setup()
+        => Setup(out _);
+
+    private (EpicImportExecutor Executor, EpicSettingsStore Settings, EpicImportMapStore Imports, FakeImporter Importer, EpicLibraryCache Library, Guid Account) Setup(out EpicTestMarkStore tested)
     {
         var paths = new EpicPluginPaths(Path.Combine(_root, "plugin"));
         var settings = new EpicSettingsStore(paths);
@@ -224,6 +227,7 @@ public class PluginImportTests : IDisposable
         var imports = new EpicImportMapStore(paths);
         var importer = new FakeImporter(_root);
         var library = new EpicLibraryCache();
+        tested = new EpicTestMarkStore(paths);
 
         var executor = new EpicImportExecutor(
             new EpicLauncherClient(http),
@@ -232,6 +236,7 @@ public class PluginImportTests : IDisposable
             library,
             settings,
             imports,
+            tested,
             importer,
             new FakeRedistributables(),
             FakeGames.Create(),
@@ -319,6 +324,31 @@ public class PluginImportTests : IDisposable
     }
 
     [Fact]
+    public async Task A_game_marked_as_not_drm_free_still_imports_and_says_so()
+    {
+        var (executor, _, _, importer, library, account) = Setup(out var tested);
+        library.Set(account, [new EpicOwnedGame(account, Game())]);
+
+        tested.Mark(GameApp, "Test Game", "  Asks for the Epic launcher at start ");
+
+        var reporter = new Reporter();
+        await executor.ExecuteAsync(Job(account, Game()), reporter, CancellationToken.None);
+
+        Assert.Single(importer.Packages);
+        Assert.Equal("You marked this game as not DRM-free after testing it: Asks for the Epic launcher at start", reporter.Warnings[0]);
+
+        // Kept on disk, by app name.
+        var reopened = new EpicTestMarkStore(new EpicPluginPaths(Path.Combine(_root, "plugin")));
+        Assert.Equal("Asks for the Epic launcher at start", reopened.Get(GameApp)?.Note);
+
+        tested.Unmark(GameApp);
+        tested.Mark(DlcApp, "Extra", "   ");
+
+        Assert.Null(new EpicTestMarkStore(new EpicPluginPaths(Path.Combine(_root, "plugin"))).Get(GameApp));
+        Assert.Null(tested.Get(DlcApp)?.Note);
+    }
+
+    [Fact]
     public async Task An_expired_sign_in_asks_for_the_account_to_be_linked_again()
     {
         var paths = new EpicPluginPaths(Path.Combine(_root, "expired"));
@@ -360,7 +390,7 @@ public class PluginServicesTests : IDisposable
 
         foreach (var type in new[]
         {
-            typeof(EpicSettingsStore), typeof(EpicAccountStore), typeof(EpicImportMapStore), typeof(EpicImportJobService),
+            typeof(EpicSettingsStore), typeof(EpicAccountStore), typeof(EpicImportMapStore), typeof(EpicTestMarkStore), typeof(EpicImportJobService),
             typeof(EpicLibraryCache), typeof(EpicSessionManager), typeof(EpicLibraryService), typeof(EpicAccountLinker),
             typeof(EpicAuthClient), typeof(EpicLauncherClient), typeof(EpicDownloader),
         })

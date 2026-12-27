@@ -24,6 +24,9 @@ public sealed class EpicPluginPaths(string root)
 
     public string Jobs => Path.Combine(Root, "jobs.json");
 
+    /// <summary>Games the administrator tested and marked as not DRM-free.</summary>
+    public string TestMarks => Path.Combine(Root, "tested.json");
+
     /// <summary>Key ring protecting the stored Epic tokens.</summary>
     public string Keys => Path.Combine(Root, "keys");
 

@@ -8,5 +8,6 @@ namespace LANCommander.Plugins.Epic;
 [JsonSerializable(typeof(EpicPluginSettings))]
 [JsonSerializable(typeof(List<StoredEpicAccount>))]
 [JsonSerializable(typeof(Dictionary<string, EpicImportRecord>))]
+[JsonSerializable(typeof(Dictionary<string, EpicTestMark>))]
 [JsonSerializable(typeof(List<EpicImportJobSnapshot>))]
 internal sealed partial class EpicJsonContext : JsonSerializerContext;

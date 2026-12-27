@@ -1,3 +1,7 @@
+## 0.1.1
+
+- Mark games you have tested as not DRM-free, from the flag button on each row or for all selected games, with an optional note on what happened. They show a red "Not DRM-free" tag (the note and date on hover) and have their own filter. Importing a marked game still works, with a warning. The marks are kept in `tested.json` in the plugin's folder and survive refreshing the library.
+
 ## 0.1.0
 
 First version.
