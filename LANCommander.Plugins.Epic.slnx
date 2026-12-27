@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/LANCommander.Epic.Packaging/LANCommander.Epic.Packaging.csproj" />
     <Project Path="src/LANCommander.Epic/LANCommander.Epic.csproj" />
   </Folder>
   <Folder Name="/tests/">

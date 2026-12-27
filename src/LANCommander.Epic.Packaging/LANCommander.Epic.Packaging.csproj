@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Turns an Epic game (catalog entry, manifest, downloaded files) into a LANCommander .lcx package. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\LANCommander.Epic\LANCommander.Epic.csproj" />
+  </ItemGroup>
+
+  <!--
+    The SDK is provided by the host that loads the plugin, so none of it is copied. Anything that
+    runs this library outside a host (tests, epic-probe) references the SDK itself.
+  -->
+  <ItemGroup>
+    <PackageReference Include="LANCommander.SDK" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LANCommander.Epic.Tests" />
+  </ItemGroup>
+
+</Project>

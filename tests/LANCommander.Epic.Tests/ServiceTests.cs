@@ -207,3 +207,46 @@ public class LibraryTests
         Assert.All(handler.Requests, request => Assert.Equal("bearer token", request.Headers.GetValues("Authorization").Single()));
     }
 }
+
+public class ManifestMappingTests
+{
+    private static readonly JsonArray Library = (JsonArray)JsonNode.Parse(File.ReadAllText(ManifestTests.Fixture("library.json")))!;
+
+    private static EpicGame Game(string appName)
+    {
+        var entry = Library.Single(game => (string?)game!["app_name"] == appName)!;
+        var windows = entry["asset_infos"]!["Windows"]!;
+
+        return EpicGame.FromCatalog(entry["metadata"]!,
+            new EpicAsset((string)windows["app_name"]!, (string)windows["namespace"]!, (string)windows["catalog_item_id"]!, (string)windows["build_version"]!));
+    }
+
+    [Fact]
+    public void Records_the_epic_id_as_the_games_external_id()
+    {
+        var manifest = EpicManifestReader.ReadFile(ManifestTests.Fixture("manifests/fe6c485736bc4ed48c835290ce48099b.manifest"));
+        var game = LANCommander.Epic.Packaging.GameManifestMapper.Map(Game("fe6c485736bc4ed48c835290ce48099b"), manifest, "PC (Microsoft Windows)");
+
+        var id = Assert.Single(game.ExternalIds);
+        Assert.Equal("Epic", id.Provider);
+        Assert.Equal("fe6c485736bc4ed48c835290ce48099b", id.ExternalId);
+
+        Assert.Equal("1.0.89185-win", game.Version);
+        Assert.Equal("PC (Microsoft Windows)", Assert.Single(game.Platforms).Name);
+
+        var action = Assert.Single(game.Actions);
+        Assert.Equal("{InstallDir}/Delores.exe", action.Path);
+        Assert.Equal("{InstallDir}", action.WorkingDirectory);
+    }
+
+    [Fact]
+    public void Starts_a_game_in_a_subfolder_from_its_own_folder()
+    {
+        var manifest = EpicManifestReader.ReadFile(ManifestTests.Fixture("manifests/Wombat.manifest"));
+        var game = LANCommander.Epic.Packaging.GameManifestMapper.Map(Game("Wombat"), manifest);
+
+        Assert.Equal("Wombat", game.ExternalIds.Single().ExternalId);
+        Assert.Equal("{InstallDir}/en_us/client/bin/pc/wwzRetailEgs.exe", game.Actions.Single().Path);
+        Assert.Equal("{InstallDir}/en_us/client/bin/pc", game.Actions.Single().WorkingDirectory);
+    }
+}

@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LANCommander.Epic\LANCommander.Epic.csproj" />
+    <ProjectReference Include="..\..\src\LANCommander.Epic.Packaging\LANCommander.Epic.Packaging.csproj" />
+    <!-- The host provides the SDK to the plugin; the tests need it themselves. -->
+    <PackageReference Include="LANCommander.SDK" />
   </ItemGroup>
 
   <ItemGroup>
